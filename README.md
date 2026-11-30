@@ -5,13 +5,11 @@ A privacy-focused web application for rating personal preferences. Answers are s
 ## Features
 
 - **Private by default:** ratings and personalization settings stay in the browser
-- **Three-choice rating:** Yes, No, or Maybe, for giving and receiving
+- **Three-choice rating:** Yes, No, or Maybe, for both giving and receiving
 - **Compare answers:** compare ratings using a share link
 - **CSV export:** download ratings for personal use
 - **Responsive design:** works on desktop and mobile
 - **Static hosting:** deployable with GitHub Pages; no build process required
-- **Localization:** English, Spanish, and Czech interface translations
-- **Personal profiles:** optional names and anatomy-based filtering
 
 ## Rating choices
 
@@ -28,7 +26,7 @@ Answers describe current preferences, not consent. Anyone can change their mind 
 3. Answers are saved automatically in this browser.
 4. Use **Copy share link** to share ratings, or paste another person's link into the comparison panel.
 5. Export a CSV copy when needed.
-6. Open **Personalize & language** to set participant names, anatomy filters, or the interface language.
+6. Open **Personalize & language** to set participant names, optional anatomy filters, or the interface language.
 
 ## Technical details
 
@@ -45,7 +43,7 @@ index.html                  Main application page
 css/style.css               Layout, responsive styles, rating colors
 js/script.js                App state, rendering, storage, comparison
  data/preferences.json       Preference prompts and category IDs
- data/anatomy-rules.json     Optional anatomy applicability
+ data/anatomy-rules.json     Optional per-role anatomy applicability
 locales/                    Interface and preference translations
 ```
 
@@ -63,7 +61,7 @@ Then visit `http://localhost:8000`.
 
 - No ratings or profile details are sent to a backend.
 - Names and anatomy selections stay in local browser storage and are not included in share links.
-- A share link contains the app's compact rating data; share it only with someone you trust.
+- A share link contains the ratings encoded by the app; share it only with someone you trust.
 - CSV exports are downloaded to the user's device.
 - The app includes no analytics or third-party tracking scripts.
 
@@ -76,13 +74,13 @@ Then visit `http://localhost:8000`.
 
 ## Localization
 
-Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`. Missing interface and preference translations fall back to English.
+Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`; add its option to the language selector in `index.html` (Czech is added dynamically as a fallback). Missing interface and preference translations fall back to English.
 
-Preference translations live in `locales/<language>-preferences.json` and use the stable preference `id` as the key. Category labels use `category_<category-id>` keys; missing translations fall back to readable category names.
+Preference translations live in `locales/<language>-preferences.json` and use the stable preference `id` as the key. Keep IDs and anatomy selectors language-neutral. Category labels use `category_<category-id>` keys; IDs are converted to readable labels if a translation is missing.
 
 ## Anatomy filters
 
-Filtering is optional and disabled by default. Per-role applicability is defined in `data/anatomy-rules.json`: `give` rules check the partner profile, while `receive` checks the user's profile. Rules may use `anyOf`, `allOf`, and `noneOf`. Missing rules remain visible. If a profile has no anatomy selections, its anatomy is treated as unknown, so related questions are not hidden.
+Filtering is optional and disabled by default. Per-role applicability is defined in `data/anatomy-rules.json`: `give` rules check the partner profile, while `receive` checks the user's profile. Rules may use `anyOf`, `allOf`, and `noneOf`; use an array of rules when multiple participant profiles must be checked. Missing rules remain visible. If a profile has no anatomy selections, its anatomy is treated as unknown, so related questions are not hidden. Filtering hides questions without deleting saved answers.
 
 ## Customization and contributions
 
@@ -90,7 +88,7 @@ Add preferences to `data/preferences.json` with a unique, stable `id`, a display
 
 ## License
 
-This project is released under the MIT License. See [LICENSE](LICENSE) for the full text.
+This project is released under the MIT License. See [LICENSE](LICENSE) for the full text. You may use, modify, and distribute the software under its terms.
 
 ## Disclaimer
 

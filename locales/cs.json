@@ -24,7 +24,7 @@
   "no": "Ne",
   "maybe": "Možná",
   "compareTitle": "Porovnat odpovědi",
-  "compareHelp": "Vložte sdílený odkaz (nebo kód za r=) do tohohle oddílu. Porovnání probíhá pouze ve vašem prohlížeči; nic se neodesílá.",
+  "compareHelp": "Vložte sdílený odkaz (nebo kód za r=), který druhá osoba zkopírovala. Porovnání probíhá pouze ve vašem prohlížeči; nic se neodesílá.",
   "sharePlaceholder": "Sem vložte sdílený odkaz",
   "partnerShareLabel": "Sdílený odkaz partnera či partnerky",
   "countMaybe": "Počítat odpověď „Možná“ jako shodu",
