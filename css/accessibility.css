@@ -1,0 +1,117 @@
+/* Additional UI foundations targeting WCAG 2.2 AA usability. Keep native controls and browser keyboard behavior. */
+:root {
+    --focus: #064f78;
+    --surface: #fff;
+    --text: #263746;
+    --muted-text: #4b5965;
+    --control-border: #667784;
+}
+
+body {
+    color: var(--text);
+    font-size: 1rem;
+}
+
+button,
+select,
+input,
+textarea,
+summary {
+    font: inherit;
+}
+
+button,
+select,
+input[type="text"],
+textarea {
+    min-height: 44px;
+}
+
+button {
+    padding-inline: 1rem;
+    line-height: 1.35;
+}
+
+.settings-field input,
+.settings-field select,
+textarea {
+    border: 1px solid var(--control-border);
+}
+
+/* Give small native checkboxes a generous label hit area while retaining native controls. */
+.anatomy-options label,
+.filter-toggle,
+.compare-option {
+    min-height: 44px;
+    padding: 0.35rem 0.5rem;
+}
+
+.anatomy-options input[type="checkbox"],
+.filter-toggle input[type="checkbox"],
+.compare-option input[type="checkbox"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 auto;
+    accent-color: #174f78;
+}
+
+.rating-choice {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+}
+
+.rating-choice input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: 0 0 auto;
+}
+
+.settings-note,
+.preference-description,
+.compare-section > p,
+.compare-description {
+    color: var(--muted-text);
+}
+
+.category-summary {
+    min-height: 56px;
+}
+
+/* Keep keyboard focus clear against both light panels and the page background. */
+:where(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+/* Improve layout consistency and avoid horizontal overflow in narrow viewports. */
+main,
+.preferences-list,
+.category-items,
+.preference-card,
+.compare-section {
+    min-width: 0;
+}
+
+textarea {
+    display: block;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+@media (max-width: 650px) {
+    body { padding: 0.75rem; }
+    .preference-card { padding: 1rem; }
+    .rating-choice { justify-content: flex-start; }
+    .compare-actions { align-items: stretch; }
+    .compare-actions button { width: 100%; }
+}
+
+@media (forced-colors: active) {
+    :where(button, summary, select, input, textarea, a):focus-visible {
+        outline-color: Highlight;
+    }
+    .rating-choice:has(input:checked) {
+        outline: 2px solid Highlight;
+    }
+}

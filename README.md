@@ -41,10 +41,13 @@ Answers describe current preferences, not consent. Anyone can change their mind 
 ```text
 index.html                  Main application page
 css/style.css               Layout, responsive styles, rating colors
+css/accessibility.css       Accessibility and keyboard UI foundations
 js/script.js                App state, rendering, storage, comparison
+js/accessibility.js         Keyboard helpers and live-region behavior
 data/preferences.json       Preference prompts and category IDs
 data/anatomy-rules.json     Optional per-role anatomy applicability
 locales/                    Interface and preference translations
+docs/                       Accessibility/content standards and review checklist
 ```
 
 ## Run locally
@@ -74,21 +77,25 @@ Then visit `http://localhost:8000`.
 
 ## Localization
 
-Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`; add its option to the language selector in `index.html`. Missing translation keys fall back to English.
+Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`.
 
-Preference translations live in `locales/<language>-preferences.json` and use the stable preference `id` as the key. Keep IDs and anatomy selectors language-neutral. Category labels use `category_<category-id>` keys; IDs are converted to readable labels if a translation is missing.
+Preference translations live in `locales/<language>-preferences.json` and use the stable preference `id` as the key. Keep IDs and anatomy selectors language-neutral. Category labels use `category_<category_id>` keys in the interface catalogs.
 
 ## Anatomy filters
 
-Filtering is optional and disabled by default. Per-role applicability is defined in `data/anatomy-rules.json`: `give` rules check the partner profile, while `receive` checks the user's profile. Rules may use `anyOf`, `allOf`, and `noneOf`; use an array of rules when multiple participant profiles must be checked. Missing rules remain visible. If a profile has no anatomy selections, its anatomy is treated as unknown, so related questions are not hidden. Filtering hides questions without deleting saved answers.
+Filtering is optional and disabled by default. Per-role applicability is defined in `data/anatomy-rules.json`: `give` rules check the partner profile, while `receive` checks the user's profile. Rules support `anyOf`, `allOf`, and `noneOf` anatomy features. An empty profile is treated as unknown, so applicable questions remain visible.
 
 ## Customization and contributions
 
-Add preferences to `data/preferences.json` with a unique, stable `id`, a display `name`, a `description`, and a category ID. Add translations under that ID and applicability rules only when their applicability is clear. Contributions are welcome; describe activities respectfully and prioritize consent and safety.
+Add preferences to `data/preferences.json` with a unique, stable `id`, a display `name`, a `description`, and a category ID. Add translations under that ID and applicability rules only when their applicability depends on anatomy. Keep IDs stable because share links encode answers in the preference-list order.
+
+## Accessibility and content standards
+
+The project tracks accessibility and consent/content review work in [the standards plan](docs/ACCESSIBILITY-AND-CONTENT-STANDARDS.md) and [the review checklist](docs/ACCESSIBILITY-REVIEW-CHECKLIST.md). These are working guides, not claims of legal compliance, CSE accreditation, or psychotherapy. Human testing and professional review remain necessary.
 
 ## Search and sharing metadata
 
-The GitHub Pages homepage includes a descriptive page title and summary, canonical URL, Open Graph and Twitter sharing metadata, and basic `WebApplication` structured data. `robots.txt` allows indexing and points crawlers to `sitemap.xml`, which lists the public app homepage. Crawlers and social preview services may take time to refresh their cached information.
+The GitHub Pages homepage includes a descriptive page title and summary, canonical URL, Open Graph and Twitter sharing metadata, and basic `WebApplication` structured data. `robots.txt` allows indexing and `sitemap.xml` points to the homepage.
 
 ## License
 
