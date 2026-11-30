@@ -1,10 +1,55 @@
 # Personal Preference Rating Tool
 
-A privacy-focused static web app for rating personal preferences. Answers remain in the browser unless a user chooses to copy a share link or export a CSV.
+A privacy-focused web application for rating personal preferences. Answers are saved in the browser; they are shared only when a user chooses to copy a share link or export a CSV file.
+
+## Features
+
+- **Private by default:** ratings and personalization settings stay in the browser
+- **Three-choice rating:** Yes, No, or Maybe, for both giving and receiving
+- **Compare answers:** compare ratings using a share link
+- **CSV export:** download ratings for personal use
+- **Responsive design:** works on desktop and mobile
+- **Static hosting:** deployable with GitHub Pages; no build process required
+
+## Rating choices
+
+- **Yes** — interested
+- **Maybe** — curious or unsure
+- **No** — not interested
+
+Answers describe current preferences, not consent. Anyone can change their mind at any time.
+
+## Usage
+
+1. Open the deployed site or run it locally using the instructions below.
+2. Rate each preference for both giving/initiating and receiving/experiencing.
+3. Answers are saved automatically in this browser.
+4. Use **Copy share link** to share ratings, or paste another person's link into the comparison panel.
+5. Export a CSV copy when needed.
+6. Open **Personalize & language** to set participant names, optional anatomy filters, or the interface language.
+
+## Technical details
+
+- **Frontend:** HTML, CSS, and vanilla JavaScript
+- **Data storage:** browser `localStorage`
+- **Preference content:** `data/preferences.json`
+- **Translations:** `locales/`
+- **Hosting:** static site / GitHub Pages
+
+## File structure
+
+```text
+index.html                  Main application page
+css/style.css               Layout, responsive styles, rating colors
+js/script.js                App state, rendering, storage, comparison
+ data/preferences.json       Preference prompts and category IDs
+ data/anatomy-rules.json     Optional per-role anatomy applicability
+locales/                    Interface and preference translations
+```
 
 ## Run locally
 
-Serve the repository root with any static HTTP server (opening `index.html` directly may prevent `fetch()` from loading JSON files):
+Serve the repository root with a local static HTTP server. Opening `index.html` directly may prevent `fetch()` from loading JSON files.
 
 ```sh
 python3 -m http.server 8000
@@ -12,12 +57,39 @@ python3 -m http.server 8000
 
 Then visit `http://localhost:8000`.
 
+## Privacy and security
+
+- No ratings or profile details are sent to a backend.
+- Names and anatomy selections stay in local browser storage and are not included in share links.
+- A share link contains the ratings encoded by the app; share it only with someone you trust.
+- CSV exports are downloaded to the user's device.
+- The app includes no analytics or third-party tracking scripts.
+
+## Deploy to GitHub Pages
+
+1. Push the repository to GitHub.
+2. Open **Settings → Pages**.
+3. Choose **Deploy from a branch**, select `main` and the repository root (`/`).
+4. Save; GitHub Pages will publish the static app at `https://<username>.github.io/<repository>/`.
+
 ## Localization
 
-Interface strings live in `locales/en.json` and `locales/es.json`. Add another locale by creating a catalog with the same keys and adding its language option to `index.html`. Missing catalog strings fall back to English. Optional preference translations go in `locales/<locale>-preferences.json`, keyed by the stable preference `id`; untranslated names and descriptions fall back to `data/preferences.json`.
+Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`; add its option to the language selector in `index.html` (Czech is added dynamically as a fallback). Missing interface and preference translations fall back to English.
 
-## Personal settings and anatomy filters
+Preference translations live in `locales/<language>-preferences.json` and use the stable preference `id` as the key. Keep IDs and anatomy selectors language-neutral. Category labels use `category_<category-id>` keys; IDs are converted to readable labels if a translation is missing.
 
-Names and anatomy selections are stored locally in the browser. They are not embedded in share links. Filtering is opt-in. The rules in `data/anatomy-rules.json` apply to specific rating roles: `give` checks the partner profile and `receive` checks the user's profile. Questions without a rule stay visible. A profile with no selected anatomy features is treated as unknown, so its questions are not hidden. Add rules only when their applicability is clear; hidden questions keep their saved answers.
+## Anatomy filters
 
-The preference list uses stable IDs and its original order when encoding ratings in share links. Keep the order consistent between deployments when sharing codes between app versions.
+Filtering is optional and disabled by default. Per-role applicability is defined in `data/anatomy-rules.json`: `give` rules check the partner profile, while `receive` checks the user's profile. Rules may use `anyOf`, `allOf`, and `noneOf`; use an array of rules when multiple participant profiles must be checked. Missing rules remain visible. If a profile has no anatomy selections, its anatomy is treated as unknown, so related questions are not hidden. Filtering hides questions without deleting saved answers.
+
+## Customization and contributions
+
+Add preferences to `data/preferences.json` with a unique, stable `id`, a display `name`, a `description`, and a category ID. Add translations under that ID and applicability rules only when they are clear. Contributions are welcome; describe activities respectfully and prioritize consent and safety.
+
+## License
+
+This project is released under the MIT License. See [LICENSE](LICENSE) for the full text. You may use, modify, and distribute the software under its terms.
+
+## Disclaimer
+
+This tool is for personal use and educational purposes. It does not replace communication, explicit consent, or safety planning.

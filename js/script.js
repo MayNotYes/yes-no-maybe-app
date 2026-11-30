@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'userPreferenceRatings_v2';
 const SETTINGS_KEY = 'preferenceAppSettings_v1';
 const DEFAULT_LOCALE = 'en';
+const SUPPORTED_LOCALES = ['en', 'es', 'cs'];
 const RATING_SCALE = { yes: 'yes', no: 'no', curious: 'maybe' };
 const RATING_TO_CHAR = { yes: 'y', no: 'n', curious: 'm' };
 const CHAR_TO_RATING = { y: 'yes', n: 'no', m: 'curious', '-': null };
@@ -37,15 +38,24 @@ const FALLBACK_MESSAGES = {
     copied: 'Share link copied.', copyFailed: 'Could not copy the link. Try copying it from the address bar.', saveFailed: 'Could not save your settings in this browser.', ratingsSaveFailed: 'Could not save ratings in this browser.',
     clearConfirm: 'Clear all saved ratings? This cannot be undone.', cleared: 'All ratings cleared.', exported: 'CSV exported.', noPreferences: 'No active preferences are available.',
     summaryMaybe: 'You both agree on {count} of {total} items (Yes or Maybe).', summaryYes: 'You both agree on {count} of {total} items (both Yes only).',
-    csvPreference: 'Preference', csvQuestion: 'Question', csvAnswer: 'Answer'
+    csvPreference: 'Preference', csvQuestion: 'Question', csvAnswer: 'Answer',
+    category_basics: 'Basics', category_bondage: 'Bondage', category_impact: 'Impact', category_sensation: 'Sensation',
+    category_dynamics: 'Dynamics', category_psychological: 'Psychological', category_sex: 'Sex', category_touch: 'Touch',
+    category_pain: 'Pain', category_language: 'Language', category_other: 'Other', category_toys_gear: 'Toys / gear'
 };
 
 function t(key, values = {}) {
-    let text = messages[key] || FALLBACK_MESSAGES[key] || key;
+    let text = messages[key] || FALLBACK_MESSAGES[key] || humanizeCategoryKey(key);
     for (const [name, value] of Object.entries(values)) {
         text = text.replaceAll(`{${name}}`, String(value));
     }
     return text;
+}
+
+// Turn an untranslated category key into a readable label rather than showing its raw ID.
+function humanizeCategoryKey(key) {
+    if (!key.startsWith('category_')) return key;
+    return key.slice('category_'.length).replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 async function loadJson(path) {
@@ -55,8 +65,8 @@ async function loadJson(path) {
 }
 
 async function loadLocale(locale) {
-    const safeLocale = locale === 'es' ? 'es' : DEFAULT_LOCALE;
-    let catalog = {};
+    const safeLocale = SUPPORTED_LOCALES.includes(locale) ? locale : DEFAULT_LOCALE;
+    let catalog;
     try {
         catalog = await loadJson(`./locales/${safeLocale}.json`);
     } catch (error) {
@@ -79,12 +89,16 @@ async function loadLocale(locale) {
         element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel));
     });
 
+    const languageSelect = $('#language-select');
+    if (languageSelect && ![...languageSelect.options].some((option) => option.value === 'cs')) {
+        languageSelect.add(new Option('Čeština', 'cs'));
+    }
+
     try {
         preferenceTranslations = safeLocale === DEFAULT_LOCALE
             ? {}
             : await loadJson(`./locales/${safeLocale}-preferences.json`);
     } catch {
-        // Missing preference translations fall back to the source English text.
         preferenceTranslations = {};
     }
 }
@@ -101,10 +115,10 @@ function loadSettings() {
             };
         }
     } catch {
-        // Start with defaults if local settings are missing or malformed.
+        // Missing or malformed optional settings should not prevent the app from loading.
     }
 
-    settings.locale = settings.locale === 'es' ? 'es' : DEFAULT_LOCALE;
+    settings.locale = SUPPORTED_LOCALES.includes(settings.locale) ? settings.locale : DEFAULT_LOCALE;
     for (const participant of ['self', 'partner']) {
         const selected = Array.isArray(settings[participant].anatomy) ? settings[participant].anatomy : [];
         settings[participant].anatomy = selected.filter((feature) => ANATOMY_FEATURES.includes(feature));
@@ -131,7 +145,6 @@ function loadUserRatings() {
         saveUserRatings();
         return;
     }
-
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
         userRatings = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
@@ -150,25 +163,29 @@ function saveUserRatings() {
 
 function displayPreference(preference) {
     const translated = preferenceTranslations[preference.id] || {};
-    return {
-        ...preference,
-        name: translated.name || preference.name,
-        description: translated.description || preference.description
-    };
+    return { ...preference, name: translated.name || preference.name, description: translated.description || preference.description };
 }
 
 function matchesAnatomyRule(rule) {
     if (!settings.filterAnatomy || !rule) return true;
     const participant = settings[rule.participant];
-    // No anatomy selected means unknown; don't silently filter that person's questions.
+    // An empty profile means unknown, not "has none"; leave those questions visible.
     if (!participant || participant.anatomy.length === 0) return true;
-    return rule.anyOf.some((feature) => participant.anatomy.includes(feature));
+
+    const selected = new Set(participant.anatomy);
+    const requiredAny = rule.anyOf || [];
+    const requiredAll = rule.allOf || [];
+    const excluded = rule.noneOf || [];
+    return (!requiredAny.length || requiredAny.some((feature) => selected.has(feature)))
+        && requiredAll.every((feature) => selected.has(feature))
+        && !excluded.some((feature) => selected.has(feature));
 }
 
 function isRoleApplicable(preference, role) {
-    const rules = preference.anatomyApplicability;
-    if (!rules || !rules[role]) return true;
-    return matchesAnatomyRule(rules[role]);
+    const rule = preference.anatomyApplicability?.[role];
+    if (!rule) return true;
+    // A role can require one rule or several independent participant checks.
+    return (Array.isArray(rule) ? rule : [rule]).every(matchesAnatomyRule);
 }
 
 function createRatingQuestion(preference, role) {
@@ -181,7 +198,6 @@ function createRatingQuestion(preference, role) {
     const choices = document.createElement('div');
     choices.className = 'rating-choices';
     const savedValue = userRatings[preference.id]?.[role];
-
     Object.entries(RATING_SCALE).forEach(([value, labelKey]) => {
         const label = document.createElement('label');
         label.className = `rating-choice rating-choice-${value}`;
@@ -197,24 +213,27 @@ function createRatingQuestion(preference, role) {
         label.append(input, text);
         choices.appendChild(label);
     });
-
     fieldset.append(choices);
     return fieldset;
 }
 
-function createCategoryGroup(category, items) {
+function categoryLabel(category) {
+    const key = `category_${category.replaceAll(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
+    return messages[key] || FALLBACK_MESSAGES[key] || category.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function createCategoryGroup(category, count) {
     const group = document.createElement('details');
     group.className = 'category-group';
     group.open = category === 'basics';
     const summary = document.createElement('summary');
     summary.className = 'category-summary';
     const title = document.createElement('h2');
-    title.textContent = t(`category_${category}`, { category: categoryLabel(category) });
-    summary.appendChild(title);
-    const count = document.createElement('span');
-    count.className = 'category-count';
-    count.textContent = String(items.length);
-    summary.appendChild(count);
+    title.textContent = categoryLabel(category);
+    const badge = document.createElement('span');
+    badge.className = 'category-count';
+    badge.textContent = String(count);
+    summary.append(title, badge);
     group.appendChild(summary);
     const stack = document.createElement('div');
     stack.className = 'category-items';
@@ -222,13 +241,9 @@ function createCategoryGroup(category, items) {
     return { group, stack };
 }
 
-function categoryLabel(category) {
-    return category ? category.charAt(0).toUpperCase() + category.slice(1) : t('other');
-}
-
 function renderPreferences() {
     preferencesList.replaceChildren();
-    if (preferences.length === 0) {
+    if (!preferences.length) {
         const empty = document.createElement('p');
         empty.className = 'loading';
         empty.textContent = t('noPreferences');
@@ -239,17 +254,15 @@ function renderPreferences() {
     const groups = new Map();
     preferences.forEach((preference) => {
         const applicableRoles = RATING_ROLES.filter((role) => isRoleApplicable(preference, role));
-        if (applicableRoles.length === 0) return;
+        if (!applicableRoles.length) return;
         const category = preference.category || 'other';
         if (!groups.has(category)) groups.set(category, []);
         groups.get(category).push({ preference, applicableRoles });
     });
 
-    const orderedGroups = [...groups.entries()].sort(([a], [b]) =>
-        a === 'basics' ? -1 : b === 'basics' ? 1 : 0
-    );
+    const orderedGroups = [...groups.entries()].sort(([a], [b]) => a === 'basics' ? -1 : b === 'basics' ? 1 : 0);
     orderedGroups.forEach(([category, items]) => {
-        const { group, stack } = createCategoryGroup(category, items);
+        const { group, stack } = createCategoryGroup(category, items.length);
         items.forEach(({ preference, applicableRoles }) => {
             const content = displayPreference(preference);
             const card = document.createElement('article');
@@ -278,13 +291,13 @@ function syncSettingsForm() {
     $('#self-name').value = settings.self.name;
     $('#partner-name').value = settings.partner.name;
     $('#filter-anatomy').checked = settings.filterAnatomy;
-    document.querySelectorAll('[data-profile][data-anatomy], [data-profile] input[type="checkbox"]').forEach((input) => {
-        const participant = input.dataset.profile;
-        input.checked = settings[participant].anatomy.includes(input.value);
+    document.querySelectorAll('[data-profile] input[type="checkbox"]').forEach((input) => {
+        input.checked = settings[input.dataset.profile].anatomy.includes(input.value);
     });
 }
 
 function wireSettings() {
+    const compareInput = $('#compare-input');
     $('#language-select').addEventListener('change', async (event) => {
         settings.locale = event.target.value;
         saveSettings();
@@ -294,12 +307,12 @@ function wireSettings() {
         if (compareInput.value.trim()) compareWithPartner();
     });
     $('#self-name').addEventListener('input', (event) => {
-        settings.self.name = event.target.value.trim();
+        settings.self.name = event.target.value.slice(0, 40);
         saveSettings();
         if (compareInput.value.trim()) compareWithPartner();
     });
     $('#partner-name').addEventListener('input', (event) => {
-        settings.partner.name = event.target.value.trim();
+        settings.partner.name = event.target.value.slice(0, 40);
         saveSettings();
         if (compareInput.value.trim()) compareWithPartner();
     });
@@ -315,7 +328,7 @@ function wireSettings() {
             input.checked ? anatomy.add(input.value) : anatomy.delete(input.value);
             settings[profile].anatomy = [...anatomy];
             saveSettings();
-            if ($('#filter-anatomy').checked) renderPreferences();
+            if (settings.filterAnatomy) renderPreferences();
         });
     });
 }
@@ -339,14 +352,10 @@ function parseSharedCode(text) {
     const value = (text || '').trim();
     if (!value) return null;
     let code = value;
-    if (/^[ynm-]+$/i.test(value)) {
-        code = value.toLowerCase();
-    } else {
-        try {
-            code = new URL(value, window.location.href).searchParams.get('r') || '';
-        } catch {
-            return null;
-        }
+    if (/^[ynm-]+$/i.test(value)) code = value.toLowerCase();
+    else {
+        try { code = new URL(value, window.location.href).searchParams.get('r') || ''; }
+        catch { return null; }
     }
     return /^[ynm-]*$/.test(code) && code.length === preferences.length * 2 ? code : null;
 }
@@ -370,7 +379,7 @@ function roleMatches(mine, theirs, allowMaybe) {
 }
 
 function participantName(key) {
-    return settings[key].name || t(key === 'self' ? 'you' : 'partner');
+    return settings[key].name.trim() || t(key === 'self' ? 'you' : 'partner');
 }
 
 function compareWithPartner() {
@@ -385,9 +394,7 @@ function compareWithPartner() {
     preferences.forEach((preference) => {
         const mine = userRatings[preference.id] || {};
         const theirs = partnerRatings[preference.id] || {};
-        const sharedRoles = RATING_ROLES.filter((role) =>
-            isRoleApplicable(preference, role) && roleMatches(mine[role], theirs[role], allowMaybe)
-        );
+        const sharedRoles = RATING_ROLES.filter((role) => isRoleApplicable(preference, role) && roleMatches(mine[role], theirs[role], allowMaybe));
         if (sharedRoles.length) matches.push({ preference, sharedRoles, mine, theirs });
     });
     renderCompareResults(matches, allowMaybe);
@@ -431,13 +438,14 @@ function renderCompareResults(matches, allowMaybe) {
     matches.forEach(({ preference, sharedRoles, mine, theirs }) => {
         const card = document.createElement('article');
         card.className = 'compare-match';
+        const content = displayPreference(preference);
         const title = document.createElement('h3');
-        title.textContent = displayPreference(preference).name;
+        title.textContent = content.name;
         card.appendChild(title);
-        if (preference.description) {
+        if (content.description) {
             const description = document.createElement('p');
             description.className = 'compare-description';
-            description.textContent = displayPreference(preference).description;
+            description.textContent = content.description;
             card.appendChild(description);
         }
         sharedRoles.forEach((role) => card.appendChild(createRoleLine(role, mine[role], theirs[role])));
@@ -505,10 +513,7 @@ async function initialize() {
         preferences = await loadJson('./data/preferences.json');
         if (!Array.isArray(preferences)) throw new Error('The preference list must be a JSON array.');
         const anatomyRules = await loadJson('./data/anatomy-rules.json').catch(() => ({}));
-        preferences = preferences.map((preference) => ({
-            ...preference,
-            anatomyApplicability: anatomyRules[preference.id] || preference.anatomyApplicability
-        }));
+        preferences = preferences.map((preference) => ({ ...preference, anatomyApplicability: anatomyRules[preference.id] || preference.anatomyApplicability }));
         loadUserRatings();
         syncSettingsForm();
         renderPreferences();
