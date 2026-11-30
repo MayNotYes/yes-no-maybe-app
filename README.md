@@ -1,105 +1,23 @@
 # Personal Preference Rating Tool
 
-A privacy-focused web application for rating personal sexual preferences with a granular scale. All data remains private in your browser with no backend or data collection.
+A privacy-focused static web app for rating personal preferences. Answers remain in the browser unless a user chooses to copy a share link or export a CSV.
 
-## Features
+## Run locally
 
-- **Private & Secure**: All data stored locally in your browser, never sent to any server
-- **Granular Rating System**: Six-level scale from "Hard Yes" to "Hard No"
-- **Dual Perspective**: Rate both "Giving" and "Receiving" for each preference
-- **CSV Export**: Download your ratings for personal use
-- **Responsive Design**: Works on desktop, tablet, and mobile devices
-- **Easy Deployment**: Static site ready for GitHub Pages
+Serve the repository root with any static HTTP server (opening `index.html` directly may prevent `fetch()` from loading JSON files):
 
-## Rating Scale
-
-- **Hard Yes** - Definitely interested, high enthusiasm
-- **Soft Yes** - Generally interested, open to it
-- **Curious** - Interested in trying or learning more
-- **Skip / N/A** - Not applicable or prefer not to rate
-- **Soft No** - Generally not interested
-- **Hard No** - Definitely not interested, hard limit
-
-## Usage
-
-1. Open the application in your web browser
-2. Browse through the list of preferences
-3. Rate your interest level for both giving and receiving each activity
-4. Your ratings are automatically saved in your browser
-5. Export your complete ratings as a CSV file when needed
-
-## Technical Details
-
-- **Frontend**: Pure HTML5, CSS3, and vanilla JavaScript (ES6+)
-- **Data Storage**: Browser localStorage API
-- **Content**: JSON-based preference list
-- **Hosting**: Designed for GitHub Pages (no build process required)
-
-## File Structure
-
-```
-├── index.html              # Main application page
-├── css/style.css          # All styling and responsive design
-├── js/script.js           # Application logic and interactivity
-├── data/preferences.json  # List of preferences to rate
-└── README.md             # This documentation
+```sh
+python3 -m http.server 8000
 ```
 
-## Privacy & Security
+Then visit `http://localhost:8000`.
 
-- **No Data Collection**: Nothing is ever sent to external servers
-- **Local Storage Only**: All ratings stored in your browser's localStorage
-- **No Analytics**: No tracking, cookies, or third-party scripts
-- **Open Source**: All code is visible and auditable
+## Localization
 
-## Deployment to GitHub Pages
+Interface strings live in `locales/en.json` and `locales/es.json`. Add another locale by creating a catalog with the same keys and adding its language option to `index.html`. Missing catalog strings fall back to English. Optional preference translations go in `locales/<locale>-preferences.json`, keyed by the stable preference `id`; untranslated names and descriptions fall back to `data/preferences.json`.
 
-1. Fork or clone this repository
-2. Push your changes to the main branch
-3. Go to repository Settings → Pages
-4. Set source to "Deploy from a branch"
-5. Select main branch and /(root) folder
-6. Your site will be available at `https://username.github.io/repository-name/`
+## Personal settings and anatomy filters
 
-## Customization
+Names and anatomy selections are stored locally in the browser. They are not embedded in share links. Filtering is opt-in. The rules in `data/anatomy-rules.json` apply to specific rating roles: `give` checks the partner profile and `receive` checks the user's profile. Questions without a rule stay visible. A profile with no selected anatomy features is treated as unknown, so its questions are not hidden. Add rules only when their applicability is clear; hidden questions keep their saved answers.
 
-### Adding New Preferences
-
-Edit `data/preferences.json` and add new items with this structure:
-
-```json
-{
-  "id": "unique_identifier",
-  "name": "Display Name",
-  "description": "Brief description for tooltip"
-}
-```
-
-### Modifying the Rating Scale
-
-Update the `RATING_SCALE` constant in `js/script.js` and corresponding CSS classes in `css/style.css`.
-
-### Styling Changes
-
-All visual customization can be done in `css/style.css`. The design uses CSS custom properties for easy color scheme modifications.
-
-## Browser Compatibility
-
-- Modern browsers supporting ES6+ features
-- localStorage API support required
-- CSS Grid and Flexbox support recommended
-
-## License
-
-This project is released under the MIT License. Feel free to use, modify, and distribute as needed.
-
-## Contributing
-
-Contributions welcome! Please ensure any new preferences added are:
-- Consensual adult activities only
-- Appropriately described
-- Added with sensitivity to diverse users
-
-## Disclaimer
-
-This tool is for personal use and educational purposes. Always prioritize consent, communication, and safety in any intimate activities.
+The preference list uses stable IDs and its original order when encoding ratings in share links. Keep the order consistent between deployments when sharing codes between app versions.

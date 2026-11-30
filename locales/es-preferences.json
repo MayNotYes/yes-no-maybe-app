@@ -1,0 +1,16 @@
+{
+  "manual_penis": { "name": "Estimulación manual (pene)" },
+  "manual_testes": { "name": "Estimulación manual (testículos)" },
+  "manual_vulva": { "name": "Estimulación manual (vulva)" },
+  "manual_vagina": { "name": "Estimulación manual (vagina)" },
+  "manual_anus": { "name": "Estimulación manual (ano)" },
+  "oral_vulva": { "name": "Sexo oral (vulva)" },
+  "oral_penis": { "name": "Sexo oral (pene)" },
+  "oral_testes": { "name": "Sexo oral (testículos)" },
+  "holding_hands": { "name": "Tomarse de las manos" },
+  "hugging": { "name": "Abrazarse" },
+  "kiss_cheek": { "name": "Besos en la mejilla o la cara" },
+  "massage": { "name": "Masaje" },
+  "cuddling": { "name": "Acurrucarse" },
+  "vaginal_intercourse": { "name": "Coito vaginal / penetración frontal" }
+}

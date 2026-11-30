@@ -1,71 +1,129 @@
-const RATING_SCALE = {
-    yes: 'Yes',
-    no: 'No',
-    curious: 'Maybe'
-};
-
 const STORAGE_KEY = 'userPreferenceRatings_v2';
-
-// Application state
-let preferences = [];
-let userRatings = {};
-
-// DOM elements used throughout the app
-const preferencesList = document.getElementById('preferences-list');
-const exportCsvBtn = document.getElementById('export-csv-btn');
-const clearDataBtn = document.getElementById('clear-data-btn');
-const shareChoicesBtn = document.getElementById('share-choices-btn');
-const compareBtn = document.getElementById('compare-btn');
-const compareInput = document.getElementById('compare-input');
-const compareIncludeMaybe = document.getElementById('compare-include-maybe');
-const compareResults = document.getElementById('compare-results');
-
+const SETTINGS_KEY = 'preferenceAppSettings_v1';
+const DEFAULT_LOCALE = 'en';
+const RATING_SCALE = { yes: 'yes', no: 'no', curious: 'maybe' };
 const RATING_TO_CHAR = { yes: 'y', no: 'n', curious: 'm' };
 const CHAR_TO_RATING = { y: 'yes', n: 'no', m: 'curious', '-': null };
+const RATING_ROLES = ['give', 'receive'];
+const ANATOMY_FEATURES = ['penis', 'testes', 'vulva', 'frontHole', 'anus'];
 
-// Load the preference list and saved answers before wiring up the controls.
-document.addEventListener('DOMContentLoaded', async () => {
+let preferences = [];
+let userRatings = {};
+let settings = {
+    locale: DEFAULT_LOCALE,
+    filterAnatomy: false,
+    self: { name: '', anatomy: [] },
+    partner: { name: '', anatomy: [] }
+};
+let messages = {};
+let preferenceTranslations = {};
+
+const $ = (selector) => document.querySelector(selector);
+const preferencesList = $('#preferences-list');
+const compareResults = $('#compare-results');
+
+const FALLBACK_MESSAGES = {
+    appTitle: 'Personal Preference Rating Tool', headerNote: 'Your answers describe your current interest. They are not consent to a specific situation.',
+    exportCsv: 'Export to CSV', clearRatings: 'Clear All Ratings', copyShareLink: 'Copy share link', settingsTitle: 'Personalize & language',
+    languageLabel: 'Language', localSettingsNote: 'Names and anatomy selections stay in this browser and are never added to share links.',
+    yourProfile: 'Your profile', yourName: 'Your name', yourAnatomy: 'Anatomy features (optional)', partnerProfile: 'Partner profile', partnerName: "Partner's name", partnerAnatomy: 'Anatomy features (optional)',
+    penis: 'Penis', testes: 'Testes', vulva: 'Vulva', frontHole: 'Front hole / vagina', anus: 'Anus',
+    filterAnatomy: 'Only show questions that match these anatomy selections', ratingPrompt: 'Choose one for each question', yes: 'Yes', no: 'No', maybe: 'Maybe',
+    compareTitle: 'Compare with a partner', compareHelp: 'Paste the share link (or the code after r=) that the other person copied. The comparison runs entirely in your browser; nothing is uploaded.',
+    sharePlaceholder: 'Paste their share link here', partnerShareLabel: 'Partner share link', countMaybe: 'Count “Maybe” as a match', compareButton: 'Compare answers', loading: 'Loading preferences…',
+    footerNote: 'Your answers describe preferences, not permission. Anyone can change their mind at any time.', giveQuestion: 'Would you like to initiate or offer this?', receiveQuestion: 'Would you like to receive or experience this?', other: 'Other',
+    roleGive: 'Give / initiate', roleReceive: 'Receive / experience', you: 'You', partner: 'Partner', unanswered: 'Unanswered',
+    noMatches: 'No shared answers were found with these ratings.', invalidShare: 'That share link or code does not match the current preference list.',
+    copied: 'Share link copied.', copyFailed: 'Could not copy the link. Try copying it from the address bar.', saveFailed: 'Could not save your settings in this browser.', ratingsSaveFailed: 'Could not save ratings in this browser.',
+    clearConfirm: 'Clear all saved ratings? This cannot be undone.', cleared: 'All ratings cleared.', exported: 'CSV exported.', noPreferences: 'No active preferences are available.',
+    summaryMaybe: 'You both agree on {count} of {total} items (Yes or Maybe).', summaryYes: 'You both agree on {count} of {total} items (both Yes only).',
+    csvPreference: 'Preference', csvQuestion: 'Question', csvAnswer: 'Answer'
+};
+
+function t(key, values = {}) {
+    let text = messages[key] || FALLBACK_MESSAGES[key] || key;
+    for (const [name, value] of Object.entries(values)) {
+        text = text.replaceAll(`{${name}}`, String(value));
+    }
+    return text;
+}
+
+async function loadJson(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`Could not load ${path} (${response.status}).`);
+    return response.json();
+}
+
+async function loadLocale(locale) {
+    const safeLocale = locale === 'es' ? 'es' : DEFAULT_LOCALE;
+    let catalog = {};
     try {
-        await loadPreferences();
-        loadUserRatings();
-        renderPreferences();
-
-        preferencesList.addEventListener('change', handleRatingChange);
-        exportCsvBtn.addEventListener('click', exportToCsv);
-        clearDataBtn.addEventListener('click', clearAllData);
-        shareChoicesBtn.addEventListener('click', shareChoices);
-        compareBtn.addEventListener('click', compareWithPartner);
-        compareInput.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                compareWithPartner();
-            }
-        });
+        catalog = await loadJson(`./locales/${safeLocale}.json`);
     } catch (error) {
-        showMessage(`Could not load the active preference list: ${error.message}`, 'error');
-        preferencesList.replaceChildren();
-    }
-});
-
-async function loadPreferences() {
-    const response = await fetch('./data/preferences.json');
-
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        if (safeLocale !== DEFAULT_LOCALE) return loadLocale(DEFAULT_LOCALE);
+        throw error;
     }
 
-    const data = await response.json();
-    if (!Array.isArray(data)) {
-        throw new Error('The preferences file must contain a JSON array.');
+    messages = { ...FALLBACK_MESSAGES, ...catalog };
+    settings.locale = safeLocale;
+    document.documentElement.lang = safeLocale;
+    document.title = t('appTitle');
+
+    document.querySelectorAll('[data-i18n]').forEach((element) => {
+        element.textContent = t(element.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
+        element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((element) => {
+        element.setAttribute('aria-label', t(element.dataset.i18nAriaLabel));
+    });
+
+    try {
+        preferenceTranslations = safeLocale === DEFAULT_LOCALE
+            ? {}
+            : await loadJson(`./locales/${safeLocale}-preferences.json`);
+    } catch {
+        // Missing preference translations fall back to the source English text.
+        preferenceTranslations = {};
+    }
+}
+
+function loadSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        if (saved && typeof saved === 'object') {
+            settings = {
+                ...settings,
+                ...saved,
+                self: { ...settings.self, ...(saved.self || {}) },
+                partner: { ...settings.partner, ...(saved.partner || {}) }
+            };
+        }
+    } catch {
+        // Start with defaults if local settings are missing or malformed.
     }
 
-    preferences = data;
+    settings.locale = settings.locale === 'es' ? 'es' : DEFAULT_LOCALE;
+    for (const participant of ['self', 'partner']) {
+        const selected = Array.isArray(settings[participant].anatomy) ? settings[participant].anatomy : [];
+        settings[participant].anatomy = selected.filter((feature) => ANATOMY_FEATURES.includes(feature));
+        settings[participant].name = String(settings[participant].name || '').slice(0, 40);
+    }
+    settings.filterAnatomy = Boolean(settings.filterAnatomy);
+}
+
+function saveSettings() {
+    try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+        showMessage(t('saveFailed'), 'error');
+    }
 }
 
 function loadUserRatings() {
     const url = new URL(window.location.href);
     const encoded = url.searchParams.get('r');
-
     if (encoded !== null && encoded.length === preferences.length * 2 && /^[ynm-]*$/.test(encoded)) {
         userRatings = decodeRatings(encoded);
         url.searchParams.delete('r');
@@ -76,9 +134,7 @@ function loadUserRatings() {
 
     try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        userRatings = saved && typeof saved === 'object' && !Array.isArray(saved)
-            ? saved
-            : {};
+        userRatings = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
     } catch {
         userRatings = {};
     }
@@ -88,27 +144,47 @@ function saveUserRatings() {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(userRatings));
     } catch {
-        showMessage('Could not save ratings in this browser.', 'error');
+        showMessage(t('ratingsSaveFailed'), 'error');
     }
 }
 
-function createRatingQuestion(preference, role, legendText) {
+function displayPreference(preference) {
+    const translated = preferenceTranslations[preference.id] || {};
+    return {
+        ...preference,
+        name: translated.name || preference.name,
+        description: translated.description || preference.description
+    };
+}
+
+function matchesAnatomyRule(rule) {
+    if (!settings.filterAnatomy || !rule) return true;
+    const participant = settings[rule.participant];
+    // No anatomy selected means unknown; don't silently filter that person's questions.
+    if (!participant || participant.anatomy.length === 0) return true;
+    return rule.anyOf.some((feature) => participant.anatomy.includes(feature));
+}
+
+function isRoleApplicable(preference, role) {
+    const rules = preference.anatomyApplicability;
+    if (!rules || !rules[role]) return true;
+    return matchesAnatomyRule(rules[role]);
+}
+
+function createRatingQuestion(preference, role) {
     const fieldset = document.createElement('fieldset');
     fieldset.className = 'rating-question';
-
     const legend = document.createElement('legend');
-    legend.textContent = legendText;
+    legend.textContent = t(role === 'give' ? 'giveQuestion' : 'receiveQuestion');
     fieldset.appendChild(legend);
 
     const choices = document.createElement('div');
     choices.className = 'rating-choices';
-
     const savedValue = userRatings[preference.id]?.[role];
 
-    Object.entries(RATING_SCALE).forEach(([value, label]) => {
-        const choiceLabel = document.createElement('label');
-        choiceLabel.className = `rating-choice rating-choice-${value}`;
-
+    Object.entries(RATING_SCALE).forEach(([value, labelKey]) => {
+        const label = document.createElement('label');
+        label.className = `rating-choice rating-choice-${value}`;
         const input = document.createElement('input');
         input.type = 'radio';
         input.name = `rating-${preference.id}-${role}`;
@@ -116,270 +192,255 @@ function createRatingQuestion(preference, role, legendText) {
         input.dataset.preferenceId = preference.id;
         input.dataset.role = role;
         input.checked = savedValue === value;
-
         const text = document.createElement('span');
-        text.textContent = label;
-
-        choiceLabel.append(input, text);
-        choices.appendChild(choiceLabel);
+        text.textContent = t(labelKey);
+        label.append(input, text);
+        choices.appendChild(label);
     });
 
-    fieldset.appendChild(choices);
+    fieldset.append(choices);
     return fieldset;
 }
 
-function categoryLabel(category) {
-    return category ? category.charAt(0).toUpperCase() + category.slice(1) : 'Other';
-}
-
-function createCategoryGroup(label, count, open) {
+function createCategoryGroup(category, items) {
     const group = document.createElement('details');
     group.className = 'category-group';
-    group.open = open;
-
+    group.open = category === 'basics';
     const summary = document.createElement('summary');
     summary.className = 'category-summary';
-
     const title = document.createElement('h2');
-    title.textContent = label;
+    title.textContent = t(`category_${category}`, { category: categoryLabel(category) });
     summary.appendChild(title);
-
-    const badge = document.createElement('span');
-    badge.className = 'category-count';
-    badge.textContent = String(count);
-    summary.appendChild(badge);
-
+    const count = document.createElement('span');
+    count.className = 'category-count';
+    count.textContent = String(items.length);
+    summary.appendChild(count);
     group.appendChild(summary);
-
     const stack = document.createElement('div');
     stack.className = 'category-items';
     group.appendChild(stack);
-
     return { group, stack };
+}
+
+function categoryLabel(category) {
+    return category ? category.charAt(0).toUpperCase() + category.slice(1) : t('other');
 }
 
 function renderPreferences() {
     preferencesList.replaceChildren();
-
     if (preferences.length === 0) {
-        const emptyMessage = document.createElement('p');
-        emptyMessage.className = 'loading';
-        emptyMessage.textContent = 'No active preferences are available.';
-        preferencesList.appendChild(emptyMessage);
+        const empty = document.createElement('p');
+        empty.className = 'loading';
+        empty.textContent = t('noPreferences');
+        preferencesList.appendChild(empty);
         return;
     }
 
     const groups = new Map();
     preferences.forEach((preference) => {
+        const applicableRoles = RATING_ROLES.filter((role) => isRoleApplicable(preference, role));
+        if (applicableRoles.length === 0) return;
         const category = preference.category || 'other';
-        if (!groups.has(category)) {
-            groups.set(category, []);
-        }
-        groups.get(category).push(preference);
+        if (!groups.has(category)) groups.set(category, []);
+        groups.get(category).push({ preference, applicableRoles });
     });
 
-    // Keep source order for the remaining categories, but surface Basics first.
-    const orderedGroups = [...groups.entries()].sort(([first], [second]) => {
-        if (first === 'basics') return -1;
-        if (second === 'basics') return 1;
-        return 0;
-    });
-
+    const orderedGroups = [...groups.entries()].sort(([a], [b]) =>
+        a === 'basics' ? -1 : b === 'basics' ? 1 : 0
+    );
     orderedGroups.forEach(([category, items]) => {
-        const { group, stack } = createCategoryGroup(
-            categoryLabel(category),
-            items.length,
-            category === 'basics'
-        );
-
-        items.forEach((preference) => {
+        const { group, stack } = createCategoryGroup(category, items);
+        items.forEach(({ preference, applicableRoles }) => {
+            const content = displayPreference(preference);
             const card = document.createElement('article');
             card.className = 'preference-card';
-
             const heading = document.createElement('h3');
-            heading.textContent = preference.name;
+            heading.textContent = content.name;
             card.appendChild(heading);
-
-            if (preference.description) {
+            if (content.description) {
                 const description = document.createElement('p');
                 description.className = 'preference-description';
-                description.textContent = preference.description;
+                description.textContent = content.description;
                 card.appendChild(description);
             }
-
-            const questionStack = document.createElement('div');
-            questionStack.className = 'question-stack';
-            questionStack.append(
-                createRatingQuestion(preference, 'give', 'Would you like to initiate or offer this?'),
-                createRatingQuestion(preference, 'receive', 'Would you like to receive or experience this?')
-            );
-
-            card.appendChild(questionStack);
+            const questions = document.createElement('div');
+            questions.className = 'question-stack';
+            applicableRoles.forEach((role) => questions.appendChild(createRatingQuestion(preference, role)));
+            card.appendChild(questions);
             stack.appendChild(card);
         });
-
         preferencesList.appendChild(group);
     });
 }
 
+function syncSettingsForm() {
+    $('#language-select').value = settings.locale;
+    $('#self-name').value = settings.self.name;
+    $('#partner-name').value = settings.partner.name;
+    $('#filter-anatomy').checked = settings.filterAnatomy;
+    document.querySelectorAll('[data-profile][data-anatomy], [data-profile] input[type="checkbox"]').forEach((input) => {
+        const participant = input.dataset.profile;
+        input.checked = settings[participant].anatomy.includes(input.value);
+    });
+}
+
+function wireSettings() {
+    $('#language-select').addEventListener('change', async (event) => {
+        settings.locale = event.target.value;
+        saveSettings();
+        await loadLocale(settings.locale);
+        syncSettingsForm();
+        renderPreferences();
+        if (compareInput.value.trim()) compareWithPartner();
+    });
+    $('#self-name').addEventListener('input', (event) => {
+        settings.self.name = event.target.value.trim();
+        saveSettings();
+        if (compareInput.value.trim()) compareWithPartner();
+    });
+    $('#partner-name').addEventListener('input', (event) => {
+        settings.partner.name = event.target.value.trim();
+        saveSettings();
+        if (compareInput.value.trim()) compareWithPartner();
+    });
+    $('#filter-anatomy').addEventListener('change', (event) => {
+        settings.filterAnatomy = event.target.checked;
+        saveSettings();
+        renderPreferences();
+    });
+    document.querySelectorAll('[data-profile] input[type="checkbox"]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const profile = input.dataset.profile;
+            const anatomy = new Set(settings[profile].anatomy);
+            input.checked ? anatomy.add(input.value) : anatomy.delete(input.value);
+            settings[profile].anatomy = [...anatomy];
+            saveSettings();
+            if ($('#filter-anatomy').checked) renderPreferences();
+        });
+    });
+}
+
 async function shareChoices() {
-    const ratingsCode = preferences.map((preference) => {
+    const code = preferences.map((preference) => {
         const ratings = userRatings[preference.id] || {};
         return `${RATING_TO_CHAR[ratings.give] || '-'}${RATING_TO_CHAR[ratings.receive] || '-'}`;
     }).join('');
-
     const url = new URL(window.location.href);
-    url.searchParams.set('r', ratingsCode);
-
+    url.searchParams.set('r', code);
     try {
         await navigator.clipboard.writeText(url.toString());
-        showMessage('Share link copied.', 'success');
+        showMessage(t('copied'), 'success');
     } catch {
-        showMessage('Could not copy the link. Try copying it from the address bar.', 'error');
+        showMessage(t('copyFailed'), 'error');
     }
 }
 
-// Accept either a copied share URL or the compact rating code itself.
 function parseSharedCode(text) {
     const value = (text || '').trim();
     if (!value) return null;
-
     let code = value;
     if (/^[ynm-]+$/i.test(value)) {
         code = value.toLowerCase();
     } else {
         try {
-            const url = new URL(value, window.location.href);
-            code = url.searchParams.get('r') || '';
+            code = new URL(value, window.location.href).searchParams.get('r') || '';
         } catch {
             return null;
         }
     }
-
-    if (!/^[ynm-]*$/.test(code) || code.length !== preferences.length * 2) {
-        return null;
-    }
-
-    return code;
+    return /^[ynm-]*$/.test(code) && code.length === preferences.length * 2 ? code : null;
 }
 
 function decodeRatings(code) {
     const ratings = {};
-
     preferences.forEach((preference, index) => {
+        const entry = {};
         const give = CHAR_TO_RATING[code[index * 2]];
         const receive = CHAR_TO_RATING[code[index * 2 + 1]];
-        const entry = {};
-
         if (give) entry.give = give;
         if (receive) entry.receive = receive;
-        if (Object.keys(entry).length > 0) {
-            ratings[preference.id] = entry;
-        }
+        if (Object.keys(entry).length) ratings[preference.id] = entry;
     });
-
     return ratings;
 }
 
-// A role is a match when neither person answered No; Maybe is optional.
 function roleMatches(mine, theirs, allowMaybe) {
-    if (!mine || !theirs || mine === 'no' || theirs === 'no') {
-        return false;
-    }
-
+    if (!mine || !theirs || mine === 'no' || theirs === 'no') return false;
     return allowMaybe || (mine === 'yes' && theirs === 'yes');
 }
 
+function participantName(key) {
+    return settings[key].name || t(key === 'self' ? 'you' : 'partner');
+}
+
 function compareWithPartner() {
-    const code = parseSharedCode(compareInput.value);
+    const code = parseSharedCode($('#compare-input').value);
     if (!code) {
-        showMessage('That share link or code does not match the current preference list.', 'error');
+        showMessage(t('invalidShare'), 'error');
         return;
     }
-
     const partnerRatings = decodeRatings(code);
-    const allowMaybe = compareIncludeMaybe.checked;
+    const allowMaybe = $('#compare-include-maybe').checked;
     const matches = [];
-
     preferences.forEach((preference) => {
         const mine = userRatings[preference.id] || {};
         const theirs = partnerRatings[preference.id] || {};
-        const sharedRoles = ['give', 'receive'].filter((role) =>
-            roleMatches(mine[role], theirs[role], allowMaybe)
+        const sharedRoles = RATING_ROLES.filter((role) =>
+            isRoleApplicable(preference, role) && roleMatches(mine[role], theirs[role], allowMaybe)
         );
-
-        if (sharedRoles.length > 0) {
-            matches.push({ preference, sharedRoles, mine, theirs });
-        }
+        if (sharedRoles.length) matches.push({ preference, sharedRoles, mine, theirs });
     });
-
     renderCompareResults(matches, allowMaybe);
 }
 
-function createRoleLine(roleLabel, mine, theirs) {
+function createRoleLine(role, mine, theirs) {
     const line = document.createElement('p');
     line.className = 'compare-role';
-
-    const strong = document.createElement('strong');
-    strong.textContent = `${roleLabel}: `;
-    line.appendChild(strong);
-
+    const label = document.createElement('strong');
+    label.textContent = `${t(role === 'give' ? 'roleGive' : 'roleReceive')}: `;
+    line.appendChild(label);
     [
-        { who: 'You', value: mine },
-        { who: 'Partner', value: theirs }
-    ].forEach((part, index) => {
-        if (index > 0) {
+        { name: participantName('self'), value: mine },
+        { name: participantName('partner'), value: theirs }
+    ].forEach((person, index) => {
+        if (index) {
             const separator = document.createElement('span');
             separator.className = 'compare-sep';
             separator.textContent = ' · ';
             line.appendChild(separator);
         }
-
         const chip = document.createElement('span');
-        chip.className = `compare-chip compare-chip-${part.value || 'unanswered'}`;
-        chip.textContent = `${part.who}: ${part.value ? RATING_SCALE[part.value] : 'Unanswered'}`;
+        chip.className = `compare-chip compare-chip-${person.value || 'unanswered'}`;
+        chip.textContent = `${person.name}: ${person.value ? t(RATING_SCALE[person.value]) : t('unanswered')}`;
         line.appendChild(chip);
     });
-
     return line;
 }
 
 function renderCompareResults(matches, allowMaybe) {
     compareResults.replaceChildren();
-
     const summary = document.createElement('p');
     summary.className = 'compare-summary';
-
-    if (matches.length === 0) {
-        summary.textContent = 'No shared answers were found with these ratings.';
+    if (!matches.length) {
+        summary.textContent = t('noMatches');
         compareResults.appendChild(summary);
         return;
     }
-
-    summary.textContent = `You both agree on ${matches.length} of ${preferences.length} items` +
-        (allowMaybe ? ' (Yes or Maybe).' : ' (both Yes only).');
+    summary.textContent = t(allowMaybe ? 'summaryMaybe' : 'summaryYes', { count: matches.length, total: preferences.length });
     compareResults.appendChild(summary);
-
     matches.forEach(({ preference, sharedRoles, mine, theirs }) => {
         const card = document.createElement('article');
         card.className = 'compare-match';
-
-        const heading = document.createElement('h3');
-        heading.textContent = preference.name;
-        card.appendChild(heading);
-
+        const title = document.createElement('h3');
+        title.textContent = displayPreference(preference).name;
+        card.appendChild(title);
         if (preference.description) {
             const description = document.createElement('p');
             description.className = 'compare-description';
-            description.textContent = preference.description;
+            description.textContent = displayPreference(preference).description;
             card.appendChild(description);
         }
-
-        sharedRoles.forEach((role) => {
-            const roleLabel = role === 'give' ? 'Give / initiate' : 'Receive / experience';
-            card.appendChild(createRoleLine(roleLabel, mine[role], theirs[role]));
-        });
-
+        sharedRoles.forEach((role) => card.appendChild(createRoleLine(role, mine[role], theirs[role])));
         compareResults.appendChild(card);
     });
 }
@@ -387,10 +448,8 @@ function renderCompareResults(matches, allowMaybe) {
 function handleRatingChange(event) {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
-
     const { preferenceId, role } = input.dataset;
-    if (!preferenceId || !role || !Object.hasOwn(RATING_SCALE, input.value)) return;
-
+    if (!preferenceId || !RATING_ROLES.includes(role) || !Object.hasOwn(RATING_SCALE, input.value)) return;
     userRatings[preferenceId] ??= {};
     userRatings[preferenceId][role] = input.value;
     saveUserRatings();
@@ -401,24 +460,13 @@ function csvEscape(value) {
 }
 
 function exportToCsv() {
-    const rows = [['Preference', 'Question', 'Answer']];
-
+    const rows = [[t('csvPreference'), t('csvQuestion'), t('csvAnswer')]];
     preferences.forEach((preference) => {
         const ratings = userRatings[preference.id] || {};
-        rows.push([
-            preference.name,
-            'Would you like to initiate or offer this?',
-            RATING_SCALE[ratings.give] || 'Unanswered'
-        ]);
-        rows.push([
-            preference.name,
-            'Would you like to receive or experience this?',
-            RATING_SCALE[ratings.receive] || 'Unanswered'
-        ]);
+        rows.push([displayPreference(preference).name, t('giveQuestion'), ratings.give ? t(RATING_SCALE[ratings.give]) : t('unanswered')]);
+        rows.push([displayPreference(preference).name, t('receiveQuestion'), ratings.receive ? t(RATING_SCALE[ratings.receive]) : t('unanswered')]);
     });
-
-    const csv = rows.map((row) => row.map(csvEscape).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([rows.map((row) => row.map(csvEscape).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -426,27 +474,60 @@ function exportToCsv() {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
-    showMessage('CSV exported.', 'success');
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    showMessage(t('exported'), 'success');
 }
 
 function clearAllData() {
-    if (!confirm('Clear all saved ratings? This cannot be undone.')) return;
-
+    if (!confirm(t('clearConfirm'))) return;
     userRatings = {};
     localStorage.removeItem(STORAGE_KEY);
     renderPreferences();
-    showMessage('All ratings cleared.', 'success');
+    showMessage(t('cleared'), 'success');
 }
 
+let messageTimer;
 function showMessage(message, type) {
-    const area = document.getElementById('app-messages');
+    const area = $('#app-messages');
     area.replaceChildren();
-
-    const messageElement = document.createElement('p');
-    messageElement.className = type;
-    messageElement.textContent = message;
-    area.appendChild(messageElement);
-
-    window.setTimeout(() => messageElement.remove(), 4000);
+    const element = document.createElement('p');
+    element.className = type;
+    element.textContent = message;
+    area.appendChild(element);
+    window.clearTimeout(messageTimer);
+    messageTimer = window.setTimeout(() => element.remove(), 4000);
 }
+
+async function initialize() {
+    try {
+        loadSettings();
+        await loadLocale(settings.locale);
+        preferences = await loadJson('./data/preferences.json');
+        if (!Array.isArray(preferences)) throw new Error('The preference list must be a JSON array.');
+        const anatomyRules = await loadJson('./data/anatomy-rules.json').catch(() => ({}));
+        preferences = preferences.map((preference) => ({
+            ...preference,
+            anatomyApplicability: anatomyRules[preference.id] || preference.anatomyApplicability
+        }));
+        loadUserRatings();
+        syncSettingsForm();
+        renderPreferences();
+        wireSettings();
+        $('#preferences-list').addEventListener('change', handleRatingChange);
+        $('#export-csv-btn').addEventListener('click', exportToCsv);
+        $('#clear-data-btn').addEventListener('click', clearAllData);
+        $('#share-choices-btn').addEventListener('click', shareChoices);
+        $('#compare-btn').addEventListener('click', compareWithPartner);
+        $('#compare-input').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                compareWithPartner();
+            }
+        });
+    } catch (error) {
+        showMessage(error.message, 'error');
+        preferencesList.replaceChildren();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', initialize);
