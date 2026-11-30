@@ -42,8 +42,8 @@ Answers describe current preferences, not consent. Anyone can change their mind 
 index.html                  Main application page
 css/style.css               Layout, responsive styles, rating colors
 js/script.js                App state, rendering, storage, comparison
- data/preferences.json       Preference prompts and category IDs
- data/anatomy-rules.json     Optional per-role anatomy applicability
+data/preferences.json       Preference prompts and category IDs
+data/anatomy-rules.json     Optional per-role anatomy applicability
 locales/                    Interface and preference translations
 ```
 
@@ -70,11 +70,11 @@ Then visit `http://localhost:8000`.
 1. Push the repository to GitHub.
 2. Open **Settings → Pages**.
 3. Choose **Deploy from a branch**, select `main` and the repository root (`/`).
-4. Save; GitHub Pages will publish the static app at `https://<username>.github.io/<repository>/`.
+4. Save; GitHub Pages will publish the static app at `https://maynotyes.github.io/yes-no-maybe-app/`.
 
 ## Localization
 
-Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`; add its option to the language selector in `index.html` (Czech is added dynamically as a fallback). Missing interface and preference translations fall back to English.
+Interface strings are stored in `locales/<language>.json`. English (`en`), Spanish (`es`), and Czech (`cs`) are supported. Add a language catalog and include its code in `SUPPORTED_LOCALES` in `js/script.js`; add its option to the language selector in `index.html`. Missing translation keys fall back to English.
 
 Preference translations live in `locales/<language>-preferences.json` and use the stable preference `id` as the key. Keep IDs and anatomy selectors language-neutral. Category labels use `category_<category-id>` keys; IDs are converted to readable labels if a translation is missing.
 
@@ -84,7 +84,11 @@ Filtering is optional and disabled by default. Per-role applicability is defined
 
 ## Customization and contributions
 
-Add preferences to `data/preferences.json` with a unique, stable `id`, a display `name`, a `description`, and a category ID. Add translations under that ID and applicability rules only when they are clear. Contributions are welcome; describe activities respectfully and prioritize consent and safety.
+Add preferences to `data/preferences.json` with a unique, stable `id`, a display `name`, a `description`, and a category ID. Add translations under that ID and applicability rules only when their applicability is clear. Contributions are welcome; describe activities respectfully and prioritize consent and safety.
+
+## Search and sharing metadata
+
+The GitHub Pages homepage includes a descriptive page title and summary, canonical URL, Open Graph and Twitter sharing metadata, and basic `WebApplication` structured data. `robots.txt` allows indexing and points crawlers to `sitemap.xml`, which lists the public app homepage. Crawlers and social preview services may take time to refresh their cached information.
 
 ## License
 

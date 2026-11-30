@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://maynotyes.github.io/yes-no-maybe-app/sitemap.xml
