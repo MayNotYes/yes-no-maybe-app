@@ -1,0 +1,34 @@
+{
+  "manual_penis": {
+    "give": { "participant": "partner", "anyOf": ["penis"] },
+    "receive": { "participant": "self", "anyOf": ["penis"] }
+  },
+  "manual_testes": {
+    "give": { "participant": "partner", "anyOf": ["testes"] },
+    "receive": { "participant": "self", "anyOf": ["testes"] }
+  },
+  "manual_vulva": {
+    "give": { "participant": "partner", "anyOf": ["vulva"] },
+    "receive": { "participant": "self", "anyOf": ["vulva"] }
+  },
+  "manual_vagina": {
+    "give": { "participant": "partner", "anyOf": ["frontHole"] },
+    "receive": { "participant": "self", "anyOf": ["frontHole"] }
+  },
+  "manual_anus": {
+    "give": { "participant": "partner", "anyOf": ["anus"] },
+    "receive": { "participant": "self", "anyOf": ["anus"] }
+  },
+  "oral_vulva": {
+    "give": { "participant": "partner", "anyOf": ["vulva"] },
+    "receive": { "participant": "self", "anyOf": ["vulva"] }
+  },
+  "oral_penis": {
+    "give": { "participant": "partner", "anyOf": ["penis"] },
+    "receive": { "participant": "self", "anyOf": ["penis"] }
+  },
+  "oral_testes": {
+    "give": { "participant": "partner", "anyOf": ["testes"] },
+    "receive": { "participant": "self", "anyOf": ["testes"] }
+  }
+}

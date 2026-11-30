@@ -3,55 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personal Preference Rating Tool</title>
+    <meta name="description" content="A private, browser-based tool for comparing personal preferences.">
+    <title data-i18n="appTitle">Personal Preference Rating Tool</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <header>
-        <h1>Personal Preference Rating Tool</h1>
-        <p>Your answers describe your current interest. They are not consent to a specific situation.</p>
+        <h1 data-i18n="appTitle">Personal Preference Rating Tool</h1>
+        <p data-i18n="headerNote">Your answers describe your current interest. They are not consent to a specific situation.</p>
     </header>
 
     <main>
         <section class="controls" aria-label="Data controls">
-            <button id="export-csv-btn" type="button">Export to CSV</button>
-            <button id="clear-data-btn" type="button">Clear All Ratings</button>
-            <button id="share-choices-btn" type="button">Copy share link</button>
+            <button id="export-csv-btn" type="button" data-i18n="exportCsv">Export to CSV</button>
+            <button id="clear-data-btn" type="button" data-i18n="clearRatings">Clear All Ratings</button>
+            <button id="share-choices-btn" type="button" data-i18n="copyShareLink">Copy share link</button>
         </section>
 
+        <details class="settings-panel" id="settings-panel">
+            <summary data-i18n="settingsTitle">Personalize & language</summary>
+            <div class="settings-content">
+                <label class="settings-field" for="language-select">
+                    <span data-i18n="languageLabel">Language</span>
+                    <select id="language-select" aria-label="Language">
+                        <option value="en">English</option>
+                        <option value="es">Español</option>
+                    </select>
+                </label>
+                <p class="settings-note" data-i18n="localSettingsNote">Names and anatomy selections stay in this browser and are never added to share links.</p>
+
+                <div class="profile-grid">
+                    <fieldset class="profile-settings">
+                        <legend data-i18n="yourProfile">Your profile</legend>
+                        <label class="settings-field" for="self-name"><span data-i18n="yourName">Your name</span><input id="self-name" type="text" maxlength="40" autocomplete="name"></label>
+                        <fieldset class="anatomy-options">
+                            <legend data-i18n="yourAnatomy">Anatomy features (optional)</legend>
+                            <label><input type="checkbox" data-profile="self" value="penis"> <span data-i18n="penis">Penis</span></label>
+                            <label><input type="checkbox" data-profile="self" value="testes"> <span data-i18n="testes">Testes</span></label>
+                            <label><input type="checkbox" data-profile="self" value="vulva"> <span data-i18n="vulva">Vulva</span></label>
+                            <label><input type="checkbox" data-profile="self" value="frontHole"> <span data-i18n="frontHole">Front hole / vagina</span></label>
+                            <label><input type="checkbox" data-profile="self" value="anus"> <span data-i18n="anus">Anus</span></label>
+                        </fieldset>
+                    </fieldset>
+                    <fieldset class="profile-settings">
+                        <legend data-i18n="partnerProfile">Partner profile</legend>
+                        <label class="settings-field" for="partner-name"><span data-i18n="partnerName">Partner's name</span><input id="partner-name" type="text" maxlength="40" autocomplete="off"></label>
+                        <fieldset class="anatomy-options">
+                            <legend data-i18n="partnerAnatomy">Anatomy features (optional)</legend>
+                            <label><input type="checkbox" data-profile="partner" value="penis"> <span data-i18n="penis">Penis</span></label>
+                            <label><input type="checkbox" data-profile="partner" value="testes"> <span data-i18n="testes">Testes</span></label>
+                            <label><input type="checkbox" data-profile="partner" value="vulva"> <span data-i18n="vulva">Vulva</span></label>
+                            <label><input type="checkbox" data-profile="partner" value="frontHole"> <span data-i18n="frontHole">Front hole / vagina</span></label>
+                            <label><input type="checkbox" data-profile="partner" value="anus"> <span data-i18n="anus">Anus</span></label>
+                        </fieldset>
+                    </fieldset>
+                </div>
+                <label class="filter-toggle"><input id="filter-anatomy" type="checkbox"> <span data-i18n="filterAnatomy">Only show questions that match these anatomy selections</span></label>
+            </div>
+        </details>
+
         <section class="rating-legend" aria-labelledby="rating-legend-title">
-            <h2 id="rating-legend-title">Choose one for each question</h2>
+            <h2 id="rating-legend-title" data-i18n="ratingPrompt">Choose one for each question</h2>
             <div class="legend-items">
-                <span class="legend-item legend-yes">Yes</span>
-                <span class="legend-item legend-no">No</span>
-                <span class="legend-item legend-curious">Maybe</span>
+                <span class="legend-item legend-yes" data-i18n="yes">Yes</span>
+                <span class="legend-item legend-no" data-i18n="no">No</span>
+                <span class="legend-item legend-curious" data-i18n="maybe">Maybe</span>
             </div>
         </section>
 
         <section class="compare-section" aria-labelledby="compare-title">
-            <h2 id="compare-title">Compare with a partner</h2>
-            <p>Paste the share link (or the code after <code>r=</code>) that the other person copied. The comparison runs entirely in your browser; nothing is uploaded.</p>
-            <textarea id="compare-input" rows="2" placeholder="Paste their share link here" aria-label="Partner share link"></textarea>
+            <h2 id="compare-title" data-i18n="compareTitle">Compare with a partner</h2>
+            <p data-i18n="compareHelp">Paste the share link (or the code after r=) that the other person copied. The comparison runs entirely in your browser; nothing is uploaded.</p>
+            <textarea id="compare-input" rows="2" data-i18n-placeholder="sharePlaceholder" data-i18n-aria-label="partnerShareLabel" placeholder="Paste their share link here" aria-label="Partner share link"></textarea>
             <div class="compare-actions">
-                <label class="compare-option">
-                    <input type="checkbox" id="compare-include-maybe" checked>
-                    Count "Maybe" as a match
-                </label>
-                <button id="compare-btn" type="button">Compare answers</button>
+                <label class="compare-option"><input type="checkbox" id="compare-include-maybe" checked> <span data-i18n="countMaybe">Count “Maybe” as a match</span></label>
+                <button id="compare-btn" type="button" data-i18n="compareButton">Compare answers</button>
             </div>
             <div id="compare-results" class="compare-results" aria-live="polite"></div>
         </section>
 
         <div id="app-messages" aria-live="polite"></div>
         <section id="preferences-list" class="preferences-list" aria-label="Preference questions">
-            <p class="loading">Loading preferences…</p>
+            <p class="loading" data-i18n="loading">Loading preferences…</p>
         </section>
     </main>
 
-    <footer>
-        <p>Your answers describe preferences, not permission. Anyone can change their mind at any time.</p>
-    </footer>
-
+    <footer><p data-i18n="footerNote">Your answers describe preferences, not permission. Anyone can change their mind at any time.</p></footer>
     <script src="js/script.js"></script>
 </body>
 </html>
