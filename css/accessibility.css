@@ -1,0 +1,54 @@
+/* Keyboard and assistive-technology enhancements. */
+.skip-link {
+    position: fixed;
+    z-index: 1000;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: #fff;
+    background: #17324d;
+    border-radius: 0.35rem;
+    transform: translateY(calc(-100% - 1rem));
+}
+.skip-link:focus {
+    transform: translateY(0);
+}
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+:where(a, button, summary, select, input, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #064f78;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 2px #fff;
+}
+main:focus { outline: none; }
+.category-group:focus-within,
+.compare-section:focus-within,
+.settings-panel:focus-within {
+    scroll-margin-block: 1rem;
+}
+button, .rating-choice { touch-action: manipulation;}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+@media (forced-colors: active) {
+    :where(button, summary, input, select, textarea, a):focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 3px;
+    }
+    .rating-choice:has(input:checked) { outline: 2px solid Highlight; }
+    .legend-item, .rating-choice { border: 1px solid CanvasText; }
+}

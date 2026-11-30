@@ -7,20 +7,16 @@
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#f5f5f5">
     <link rel="canonical" href="https://maynotyes.github.io/yes-no-maybe-app/">
-
     <title>Personal Preference Rating Tool | Yes, No or Maybe</title>
-
     <meta property="og:type" content="website">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Yes, No or Maybe">
     <meta property="og:title" content="Personal Preference Rating Tool">
     <meta property="og:description" content="Privately rate personal preferences and compare answers with a partner. Ratings stay in your browser unless you choose to share or export them.">
     <meta property="og:url" content="https://maynotyes.github.io/yes-no-maybe-app/">
-
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Personal Preference Rating Tool">
     <meta name="twitter:description" content="A private Yes, No or Maybe checklist for comparing personal preferences with a partner.">
-
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -31,41 +27,35 @@
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript and a modern browser",
         "url": "https://maynotyes.github.io/yes-no-maybe-app/",
-        "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD"
-        }
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
     }
     </script>
-
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/accessibility.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header>
         <h1 data-i18n="appTitle">Personal Preference Rating Tool</h1>
         <p data-i18n="headerNote">Your answers describe your current interest. They are not consent to a specific situation.</p>
     </header>
-
-    <main>
+    <main id="main-content" tabindex="-1">
         <section class="controls" aria-label="Data controls">
             <button id="export-csv-btn" type="button" data-i18n="exportCsv">Export to CSV</button>
             <button id="clear-data-btn" type="button" data-i18n="clearRatings">Clear All Ratings</button>
             <button id="share-choices-btn" type="button" data-i18n="copyShareLink">Copy share link</button>
         </section>
-
         <details class="settings-panel" id="settings-panel">
-            <summary data-i18n="settingsTitle">Personalize & language</summary>
+            <summary data-i18n="settingsTitle">Personalize &amp; language</summary>
             <div class="settings-content">
                 <label class="settings-field" for="language-select">
                     <span data-i18n="languageLabel">Language</span>
-                    <select id="language-select" aria-label="Language">
+                    <select id="language-select">
                         <option value="en">English</option>
                         <option value="es">Español</option>
                     </select>
                 </label>
                 <p class="settings-note" data-i18n="localSettingsNote">Names and anatomy selections stay in this browser and are never added to share links.</p>
-
                 <div class="profile-grid">
                     <fieldset class="profile-settings">
                         <legend data-i18n="yourProfile">Your profile</legend>
@@ -95,34 +85,32 @@
                 <label class="filter-toggle"><input id="filter-anatomy" type="checkbox"> <span data-i18n="filterAnatomy">Only show questions that match these anatomy selections</span></label>
             </div>
         </details>
-
         <section class="rating-legend" aria-labelledby="rating-legend-title">
             <h2 id="rating-legend-title" data-i18n="ratingPrompt">Choose one for each question</h2>
-            <div class="legend-items">
+            <div class="legend-items" aria-label="Rating options">
                 <span class="legend-item legend-yes" data-i18n="yes">Yes</span>
                 <span class="legend-item legend-no" data-i18n="no">No</span>
                 <span class="legend-item legend-curious" data-i18n="maybe">Maybe</span>
             </div>
         </section>
-
         <section class="compare-section" aria-labelledby="compare-title">
             <h2 id="compare-title" data-i18n="compareTitle">Compare with a partner</h2>
-            <p data-i18n="compareHelp">Paste the share link (or the code after r=) that the other person copied. The comparison runs entirely in your browser; nothing is uploaded.</p>
-            <textarea id="compare-input" rows="2" data-i18n-placeholder="sharePlaceholder" data-i18n-aria-label="partnerShareLabel" placeholder="Paste their share link here" aria-label="Partner share link"></textarea>
+            <p id="compare-help" data-i18n="compareHelp">Paste the share link (or the code after r=) that the other person copied. The comparison runs entirely in your browser; nothing is uploaded.</p>
+            <label class="visually-hidden" for="compare-input" data-i18n="partnerShareLabel">Partner share link</label>
+            <textarea id="compare-input" rows="2" aria-describedby="compare-help" data-i18n-placeholder="sharePlaceholder" placeholder="Paste their share link here"></textarea>
             <div class="compare-actions">
                 <label class="compare-option"><input type="checkbox" id="compare-include-maybe" checked> <span data-i18n="countMaybe">Count “Maybe” as a match</span></label>
                 <button id="compare-btn" type="button" data-i18n="compareButton">Compare answers</button>
             </div>
-            <div id="compare-results" class="compare-results" aria-live="polite"></div>
+            <div id="compare-results" class="compare-results" aria-live="polite" aria-atomic="false"></div>
         </section>
-
-        <div id="app-messages" aria-live="polite"></div>
-        <section id="preferences-list" class="preferences-list" aria-label="Preference questions">
+        <div id="app-messages" aria-live="polite" aria-atomic="true"></div>
+        <section id="preferences-list" class="preferences-list" aria-label="Preference questions" aria-busy="true">
             <p class="loading" data-i18n="loading">Loading preferences…</p>
         </section>
     </main>
-
     <footer><p data-i18n="footerNote">Your answers describe preferences, not permission. Anyone can change their mind at any time.</p></footer>
     <script src="js/script.js"></script>
+    <script src="js/accessibility.js"></script>
 </body>
 </html>
