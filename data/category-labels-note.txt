@@ -1,0 +1,1 @@
+// Category labels fall back to humanized category IDs in js/script.js.
